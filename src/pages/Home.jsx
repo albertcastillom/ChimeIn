@@ -1,5 +1,5 @@
-import SearchBar from "../components/SearchBar"
-import SongCard from "../components/SongCard"
+import SearchBar from "../components/SearchBar";
+import SongCard from "../components/SongCard";
 
 export default function Home() {
   return (
@@ -19,5 +19,5 @@ export default function Home() {
       <SongCard />
       <SongCard />
     </div>
-  )
+  );
 }
