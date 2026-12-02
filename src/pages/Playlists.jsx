@@ -1,4 +1,5 @@
-import PlaylistCard from "../components/PlaylistCard"
+import PlaylistGrid from "../components/PlaylistGrid"
+import {mockPlaylists} from "../mockData/mockPlaylists"
 
 export default function Playlists() {
   return (
@@ -12,10 +13,7 @@ export default function Playlists() {
         <button className="filter-button">Filter</button>
       </div>
 
-      <PlaylistCard />
-      <PlaylistCard />
-      <PlaylistCard />
-      <PlaylistCard />
+      <PlaylistGrid playlists={mockPlaylists} />
 
     </div>
   )
