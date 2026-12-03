@@ -1,0 +1,12 @@
+.playlist-videos {
+  padding: 16px;
+  border: 1px solid #ddd;
+}
+
+.playlist-videos h2 {
+  margin-top: 0;
+}
+
+.upload-error {
+  color: red;
+}

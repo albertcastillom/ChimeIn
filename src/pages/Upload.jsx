@@ -1,10 +1,10 @@
-import UploadAudio from "../components/UploadAudio"
+import UploadPlaylist from "../components/UploadPlaylist"
 
 export default function Upload() {
   return (
     <div className="upload-container">
-      <h1>Upload a song</h1>
-      <UploadAudio />
+      <h1>Upload a Playlist</h1>
+      <UploadPlaylist />
     </div>
   )
 }
