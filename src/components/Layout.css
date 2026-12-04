@@ -1,12 +1,7 @@
 .app-container {
   display: flex;
-  min-height: 100vh;
-}
-
-.right-column {
-  display: flex;
   flex-direction: column;
-  flex: 1;
+  min-height: 100vh;
 }
 
 .main-content {

@@ -1,24 +1,51 @@
+body {
+  margin: 0;
+  padding: 0;
+}
+
 .header-container {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  background-color:white;
-  height: 64px;
-  width: 100%;
+  padding: 5px;
+  background-color: white;
 }
 
-.header-account-btn {
-  background-color: white;
+.header-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 1px dashed black;
+}
+
+.header-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.header-btn {
+  font-family: DynaPuff;
+  font-style: DynaPuff;
+  font-size: 13.3333px;
+  display: flex;
+  background: linear-gradient(to right, lightgray, darkgray);
   color: black;
-  border: none;
+  border: black 1px solid;
   padding: 8px 16px;
   cursor: pointer;
   border-radius: 4px;
+  text-decoration: none;
+
+  &:hover {
+    background-color: black;
+  }
 }
 
 h1.header-title {
   font-size: 24px;
-  color: black;
+  color: green;
   margin: 0;
 }
