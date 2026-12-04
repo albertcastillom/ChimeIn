@@ -1,6 +1,10 @@
 import {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
+import UploadVideo from './UploadVideo';
 import './UploadPlaylist.css';
+
+//temporary storage
+import {mockPlaylists} from '../mockData/mockPlaylists';
 
 export default function UploadPlaylist() {
     const navigate = useNavigate();
@@ -14,11 +18,13 @@ export default function UploadPlaylist() {
     //after uploadVideo component is created the vids will be added here
     const [videos, setVideos] = useState([]);
 
+    //function to handle changes in the playlist title and description
     function handleInfoChange(e) {
         const {name, value} = e.target;
         setPlaylistInfo({...playlistInfo, [name]: value});
     }
 
+    //function to handle form submission
     function handleSubmit(e){
         e.preventDefault();
 
@@ -41,6 +47,38 @@ export default function UploadPlaylist() {
 
         // Temporary until the backend is connected.
         console.log("Playlist ready to upload:", playlist)
+        mockPlaylists.push({
+            id: mockPlaylists.length + 1,
+            title: playlist.title,
+            description: playlist.description,
+            //yoputube video thumbnail of first video in playlist
+            imageUrl: `https://img.youtube.com/vi/${playlist.videos[0].youtubeVideoId}/0.jpg`,
+        });
+    }
+
+    //function to handle adding a video to the playlist
+    function handleAddVideo(video) {
+        setVideos((currentVideos) => {
+            const alreadyAdded = currentVideos.some(
+            (currentVideo) =>
+                currentVideo.youtubeVideoId === video.youtubeVideoId
+            )
+
+            if (alreadyAdded) {
+            return currentVideos
+            }
+
+            return [...currentVideos, video]
+        })
+    }
+
+    //function to handle removing a video from the playlist
+    function handleRemoveVideo(videoId) {
+        setVideos((currentVideos) =>
+            currentVideos.filter(
+                (video) => video.youtubeVideoId !== videoId
+            )
+        )
     }
 
     return (
@@ -51,11 +89,33 @@ export default function UploadPlaylist() {
             <label>Playlist Description</label>
             <textarea name="description" value={playlistInfo.description} onChange={handleInfoChange}></textarea>
 
+            <UploadVideo onAddVideo={handleAddVideo} addedVideoIds={videos.map(video => video.youtubeVideoId)} />
+
             <section className="playlist-videos">
                 <h2>Videos</h2>
 
-                {/* The UploadVideo component will go here later. */}
-                <p>No videos have been added yet.</p>
+                {videos.length === 0 && <p>No videos added yet. Use the search above to add videos to your playlist.</p>}
+
+                {videos.map((video) => (
+                    <div key={video.youtubeVideoId} className="playlist-video">
+                        <div className="playlist-video-player">
+                            <iframe
+                                width="200"
+                                height="113"
+                                src={`https://www.youtube.com/embed/${video.youtubeVideoId}`}
+                                title={video.title}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                            ></iframe>
+                        </div>
+                        <div className="playlist-video-info">
+                            <h3>{video.title}</h3>
+                            <p>{video.channelTitle}</p>
+                            <button type="button" onClick={() => handleRemoveVideo(video.youtubeVideoId)}>Remove</button>
+                        </div>
+                    </div>
+                ))}
+    
             </section>
 
             {error && (
