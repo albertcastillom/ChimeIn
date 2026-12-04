@@ -5,47 +5,70 @@ body {
 
 .header-container {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 5px;
-  background-color: white;
-}
-
-.header-content {
-  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  border: 1px dashed black;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  background-color: white;
+  border-bottom: 1px solid #dce6df;
+  font-family: system-ui, sans-serif;
 }
 
 .header-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 8px;
 }
 
 .header-btn {
-  font-family: DynaPuff;
-  font-style: DynaPuff;
-  font-size: 13.3333px;
-  display: flex;
-  background: linear-gradient(to right, lightgray, darkgray);
-  color: black;
-  border: black 1px solid;
-  padding: 8px 16px;
+  padding: 9px 14px;
+  /* Use the header font for links and the My Account button. */
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #294536;
+  background-color: white;
+  border: 1px solid #dce6df;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 8px;
   text-decoration: none;
-
-  &:hover {
-    background-color: black;
-  }
 }
 
-h1.header-title {
+.header-btn:hover {
+  background-color: #f0f5f1;
+}
+
+.header-btn[aria-current="page"] {
+  color: #145535;
+  background-color: #e1f2e7;
+  border-color: #b1d6be;
+}
+
+.header-btn:focus-visible {
+  outline: 2px solid #287449;
+  outline-offset: 2px;
+}
+
+.header-title {
   font-size: 24px;
-  color: green;
+  color: #145535;
   margin: 0;
+}
+
+@media (max-width: 540px) {
+  .header-container {
+    padding: 12px;
+  }
+
+  .header-nav {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .header-btn {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
 }
