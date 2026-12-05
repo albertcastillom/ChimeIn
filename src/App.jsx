@@ -3,6 +3,7 @@ import Layout from './components/Layout.jsx'
 import Home from './pages/Home.jsx'
 import Playlists from './pages/Playlists.jsx'
 import Upload from './pages/Upload.jsx'
+import Account from './pages/Account.jsx'
 
 function App() {
   
@@ -14,6 +15,7 @@ function App() {
           <Route index element={<Home />} />
           <Route path="playlists" element={<Playlists />} />
           <Route path="upload" element={<Upload />} />
+          <Route path="account" element={<Account />} />
         </Route>
       </Routes>
     </BrowserRouter>

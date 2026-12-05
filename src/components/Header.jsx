@@ -10,7 +10,7 @@ export default function Header() {
         <NavLink to="/" end className="header-btn">Home</NavLink>
         <NavLink to="/upload" className="header-btn">Upload</NavLink>
         <NavLink to="/playlists" className="header-btn">Playlists</NavLink>
-        <button className="header-btn">My Account</button>
+        <NavLink to="/account" className="header-btn">My Account</NavLink>
       </nav>
     </header>
   );
