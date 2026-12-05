@@ -3,9 +3,6 @@ import {useNavigate} from 'react-router-dom';
 import UploadVideo from './UploadVideo';
 import './UploadPlaylist.css';
 
-//temporary storage
-import {mockPlaylists} from '../mockData/mockPlaylists';
-
 export default function UploadPlaylist() {
     const navigate = useNavigate();
     const [error, setError] = useState("");
@@ -14,6 +11,8 @@ export default function UploadPlaylist() {
         title: "",
         description: "",
     });
+
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     //after uploadVideo component is created the vids will be added here
     const [videos, setVideos] = useState([]);
@@ -25,9 +24,9 @@ export default function UploadPlaylist() {
     }
 
     //function to handle form submission
-    function handleSubmit(e){
+    async function handleSubmit(e){
         e.preventDefault();
-
+/* 
         if(!playlistInfo.title.trim()){
             setError("Please enter a title for the playlist.");
             return;
@@ -39,21 +38,44 @@ export default function UploadPlaylist() {
         }
 
         setError("");
+        setIsSubmitting(true);
 
-        const playlist = {
-            ...playlistInfo,
-            videos,
-        }
+        const playlistPayload = {
+            title: playlistInfo.title.trim(),
+            description: playlistInfo.description.trim(),
+            imageUrl: videos[0].thumbnailUrl || `https://img.youtube.com/vi/${videos[0].youtubeVideoId}/0.jpg`,
+            videos: videos.map((video) => ({
+                youtubeVideoId: video.youtubeVideoId,
+                title: video.title,
+                channelTitle: video.channelTitle,
+                thumbnailUrl: video.thumbnailUrl,
+            })),
+        };
 
-        // Temporary until the backend is connected.
-        console.log("Playlist ready to upload:", playlist)
-        mockPlaylists.push({
-            id: mockPlaylists.length + 1,
-            title: playlist.title,
-            description: playlist.description,
-            //yoputube video thumbnail of first video in playlist
-            imageUrl: `https://img.youtube.com/vi/${playlist.videos[0].youtubeVideoId}/0.jpg`,
-        });
+        try {
+            const response = await fetch(`${API_URL}/playlists`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify(playlistPayload),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+            throw new Error(data.error || "Failed to create playlist");
+            }
+
+            console.log("Created playlist:", data);
+
+            navigate("/playlists");
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setIsSubmitting(false);
+        } */
+       console.log("need supabase auth to get userId for playlist creation");
     }
 
     //function to handle adding a video to the playlist
@@ -128,7 +150,7 @@ export default function UploadPlaylist() {
             <div className="upload-buttons">
                 <button type="button" onClick={() => navigate(-1)}>Back</button>
 
-                <button type="submit">Upload playlist</button>
+                <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Uploading..." : "Upload playlist"}</button>
             </div>
         </form>
     )
