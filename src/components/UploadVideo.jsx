@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import './UploadVideo.css'
 
-const YOUTUBE_SEARCH_URL ="https://www.googleapis.com/youtube/v3/search"
 
 export default function UploadVideo({onAddVideo, addedVideoIds}) {
 
@@ -22,48 +21,23 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
             return
         }
 
-        const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY
-
         setIsSearching(true)
         setError("")
         setResults([])
 
-        const searchParams = new URLSearchParams({
-            part: "snippet",
-            type: "video",
-            videoEmbeddable: "true",
-            maxResults: "8",
-            q: trimmedQuery,
-        })
-
-        //fetch videos from YouTube API
         try {
-            const response = await fetch(
-                `${YOUTUBE_SEARCH_URL}?${searchParams}`,
-                {
-                    headers: {
-                        "X-Goog-Api-Key": apiKey,
-                    },
-                }
-            )
 
-            const data = await response.json()
+          const response = await fetch(`http://localhost:3001/youtube/search?q=${encodeURIComponent(query)}`);
 
-            if (!response.ok) {
-                throw new Error(data.error.message || "Failed to fetch videos.")
-            }
+          const data = await response.json();
 
-            //map the API response to a simplified video object
-            const videoResults = data.items.map((item) => ({
-                youtubeVideoId: item.id.videoId,
-                title: item.snippet.title,
-                channelTitle: item.snippet.channelTitle,
-                thumbnailUrl: item.snippet.thumbnails.default.url,
-            }))
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to search YouTube");
+          }
+          
+            setResults(data.videos)
 
-            setResults(videoResults)
-
-            if (videoResults.length === 0) {
+            if (data.videos.length === 0) {
                 setError("No videos found for the given query.")
             }
 
@@ -90,7 +64,7 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
             placeholder="Search by song, artist, or video title" />
 
             {/*need type button to prevent form submission on enter key press*/}
-            <button type="button" disabled={isSearching} onClick={handleSearch}>
+            <button type="button" disabled={isSearching} >
                 {isSearching ? "Searching..." : "Search"}
             </button>
         </div>
