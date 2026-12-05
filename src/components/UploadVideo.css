@@ -1,0 +1,75 @@
+.upload-video {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.upload-video h2 {
+  margin: 0;
+}
+
+.video-search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.video-search-form label {
+  font-weight: 600;
+}
+
+.video-search-controls input {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  font: inherit;
+}
+
+.video-search-controls button,
+.video-search-result button {
+  padding: 8px 14px;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+.video-search-controls button:disabled,
+.video-search-result button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.video-search-error {
+  color: red;
+}
+
+.video-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-search-result {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #ddd;
+}
+
+.video-search-result img {
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.video-search-result-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.video-search-result-info h3,
+.video-search-result-info p {
+  margin: 0;
+}
