@@ -56,4 +56,131 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.post("/", async (req, res) => {
+  const { userId, title, description = "", imageUrl, videos } = req.body;
+
+  let client;
+  let transactionStarted = false;
+
+  try {
+    client = await pool.connect();
+
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const playlistImage =
+      imageUrl ||
+      videos[0].thumbnailUrl ||
+      `https://img.youtube.com/vi/${videos[0].youtubeVideoId}/0.jpg`;
+
+    const playlistResult = await client.query(
+      `
+        INSERT INTO public.playlists (
+          user_id,
+          title,
+          description,
+          image_url
+        )
+        VALUES ($1, $2, $3, $4)
+        RETURNING
+          id,
+          user_id AS "userId",
+          title,
+          description,
+          image_url AS "imageUrl",
+          created_at AS "createdAt",
+          updated_at AS "updatedAt"
+      `,
+      [
+        userId.trim(),
+        title.trim(),
+        typeof description === "string" ? description.trim() : "",
+        playlistImage,
+      ],
+    );
+
+    const playlist = playlistResult.rows[0];
+    const savedVideos = [];
+
+    for (const [position, video] of videos.entries()) {
+      const videoResult = await client.query(
+        `
+          INSERT INTO public.videos (
+            youtube_video_id,
+            title,
+            channel_title,
+            thumbnail_url
+          )
+          VALUES ($1, $2, $3, $4)
+
+          ON CONFLICT (youtube_video_id)
+          DO UPDATE SET
+            title = EXCLUDED.title,
+            channel_title = EXCLUDED.channel_title,
+            thumbnail_url = EXCLUDED.thumbnail_url
+
+          RETURNING
+            id,
+            youtube_video_id AS "youtubeVideoId",
+            title,
+            channel_title AS "channelTitle",
+            thumbnail_url AS "thumbnailUrl"
+        `,
+        [
+          video.youtubeVideoId.trim(),
+          video.title.trim(),
+          video.channelTitle || null,
+          video.thumbnailUrl || null,
+        ],
+      );
+
+      const savedVideo = videoResult.rows[0];
+
+      await client.query(
+        `
+          INSERT INTO public.playlist_videos (
+            playlist_id,
+            video_id,
+            position
+          )
+          VALUES ($1, $2, $3)
+        `,
+        [playlist.id, savedVideo.id, position],
+      );
+
+      savedVideos.push({
+        ...savedVideo,
+        position,
+      });
+    }
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    res.status(201).json({
+      ...playlist,
+      likesCount: 0,
+      videos: savedVideos,
+    });
+  } catch (error) {
+    if (client && transactionStarted) {
+      await client.query("ROLLBACK");
+    }
+
+    console.error("Failed to create playlist:", error);
+
+    if (error.code === "23503") {
+      return res.status(400).json({
+        error: "The supplied userId does not belong to an existing user",
+      });
+    }
+
+    res.status(500).json({
+      error: "Failed to create playlist",
+    });
+  } finally {
+    client?.release();
+  }
+});
+
 export default router;
