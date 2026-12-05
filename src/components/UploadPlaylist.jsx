@@ -26,7 +26,7 @@ export default function UploadPlaylist() {
     //function to handle form submission
     async function handleSubmit(e){
         e.preventDefault();
-
+/* 
         if(!playlistInfo.title.trim()){
             setError("Please enter a title for the playlist.");
             return;
@@ -74,7 +74,8 @@ export default function UploadPlaylist() {
             setError(error.message);
         } finally {
             setIsSubmitting(false);
-        }
+        } */
+       console.log("need supabase auth to get userId for playlist creation");
     }
 
     //function to handle adding a video to the playlist
