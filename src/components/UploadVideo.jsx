@@ -11,8 +11,11 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
     const [isSearching, setIsSearching] = useState(false)
     const [error, setError] = useState("")
 
-    //function to handle search form submission
     async function handleSearch() {
+        if (isSearching) {
+            return
+        }
+
         const trimmedQuery = query.trim()
 
         if (!trimmedQuery) {
@@ -51,7 +54,7 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
   return (
     <div className='upload-video'>
         <h2>Add Videos</h2>
-        <div onSubmit={handleSearch} className="video-search-form">
+        <div className="video-search-form">
 
             <label htmlFor="youtube-search">Search YouTube</label>
             <input type="search" id="youtube-search" value={query} onChange={(e) => setQuery(e.target.value)} 
@@ -63,8 +66,8 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
             }} 
             placeholder="Search by song, artist, or video title" />
 
-            {/*need type button to prevent form submission on enter key press*/}
-            <button type="button" disabled={isSearching} >
+            {/* Keep Search from submitting the playlist form. */}
+            <button type="button" onClick={handleSearch} disabled={isSearching}>
                 {isSearching ? "Searching..." : "Search"}
             </button>
         </div>
@@ -105,4 +108,4 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
       </div>
     </div>
   )
-}       
+}
