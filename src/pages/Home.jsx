@@ -3,6 +3,7 @@ import PlaylistGrid from "../components/PlaylistGrid";
 import {mockPlaylists} from "../mockData/mockPlaylists";
 
 import {useState} from "react";
+import "./Home.css";
 
 export default function Home() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -16,10 +17,7 @@ export default function Home() {
 
       <SearchBar value={searchTerm} onChange={setSearchTerm} />
 
-      <div className="playlistcards-title-filter">
-        <h3>Discover Playlists</h3>
-        <button className="filter-button">Filter</button>
-      </div>
+      <h2>Discover Playlists</h2>
 
       <PlaylistGrid playlists={mockPlaylists.filter(playlist =>
         playlist.title.toLowerCase().includes(searchTerm.toLowerCase())
