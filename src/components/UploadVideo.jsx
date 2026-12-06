@@ -30,7 +30,9 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
 
         try {
 
-          const response = await fetch(`http://localhost:3001/youtube/search?q=${encodeURIComponent(query)}`);
+          const url = new URL("/api/youtube/search", window.location.origin);
+          url.searchParams.set("q", trimmedQuery);
+          const response = await fetch(url);
 
           const data = await response.json();
 
