@@ -1,14 +1,23 @@
-.account-container {
-  max-width: 360px;
+.account-container > button {
+  margin-top: 16px;
 }
 
 .account-fields {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin: 16px 0 0;
-  padding: 12px;
-  border: 1px solid #ddd;
+  box-sizing: border-box;
+  max-width: 420px;
+  min-width: 0;
+  margin: 24px 0 0;
+  padding: 16px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+}
+
+.account-fields legend {
+  color: #145535;
+  font-weight: 600;
 }
 
 .account-fields label {
@@ -17,7 +26,15 @@
   gap: 6px;
 }
 
-.account-fields input,
-.account-container button {
-  padding: 8px 10px;
+.account-fields input {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
+  font: inherit;
+  background-color: #f6f8f6;
+}
+
+.account-fields button {
+  align-self: flex-start;
 }

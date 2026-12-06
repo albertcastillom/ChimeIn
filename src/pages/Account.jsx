@@ -1,12 +1,13 @@
 import "./Account.css";
+import "./PlaylistPages.css";
 
 export default function Account() {
   return (
-    <div className="account-container">
+    <div className="playlist-page account-container">
       <h1>My Account</h1>
       <p>Sign-in</p>
 
-      <button type="button" disabled>
+      <button className="header-btn" type="button" disabled>
         Continue with Google
       </button>
 
@@ -34,7 +35,9 @@ export default function Account() {
             />
           </label>
 
-          <button type="submit">Sign in</button>
+          <button className="header-btn" type="submit">
+            Sign in
+          </button>
         </fieldset>
       </form>
     </div>
