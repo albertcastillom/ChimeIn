@@ -105,11 +105,11 @@ export default function UploadPlaylist() {
 
     return (
         <form className="upload-form" onSubmit={handleSubmit}>
-            <label>Playlist Title</label>
-            <input type="text" name="title" value={playlistInfo.title} onChange={handleInfoChange} />
+            <label htmlFor="playlist-title">Playlist Title</label>
+            <input id="playlist-title" type="text" name="title" value={playlistInfo.title} onChange={handleInfoChange} />
 
-            <label>Playlist Description</label>
-            <textarea name="description" value={playlistInfo.description} onChange={handleInfoChange}></textarea>
+            <label htmlFor="playlist-description">Playlist Description</label>
+            <textarea id="playlist-description" name="description" rows="3" value={playlistInfo.description} onChange={handleInfoChange}></textarea>
 
             <UploadVideo onAddVideo={handleAddVideo} addedVideoIds={videos.map(video => video.youtubeVideoId)} />
 
@@ -133,7 +133,7 @@ export default function UploadPlaylist() {
                         <div className="playlist-video-info">
                             <h3>{video.title}</h3>
                             <p>{video.channelTitle}</p>
-                            <button type="button" onClick={() => handleRemoveVideo(video.youtubeVideoId)}>Remove</button>
+                            <button className="header-btn" type="button" onClick={() => handleRemoveVideo(video.youtubeVideoId)}>Remove</button>
                         </div>
                     </div>
                 ))}
@@ -148,9 +148,9 @@ export default function UploadPlaylist() {
 
 
             <div className="upload-buttons">
-                <button type="button" onClick={() => navigate(-1)}>Back</button>
+                <button className="header-btn" type="button" onClick={() => navigate(-1)}>Back</button>
 
-                <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Uploading..." : "Upload playlist"}</button>
+                <button className="header-btn" type="submit" disabled={isSubmitting}>{isSubmitting ? "Uploading..." : "Upload playlist"}</button>
             </div>
         </form>
     )

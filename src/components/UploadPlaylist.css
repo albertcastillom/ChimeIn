@@ -1,27 +1,49 @@
-.playlist-videos {
-  padding: 16px;
-  border: 1px solid #ddd;
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  margin-top: 24px;
 }
 
-.playlist-videos h2 {
-  margin-top: 0;
+.upload-form label {
+  font-weight: 600;
+}
+
+.upload-form input,
+.upload-form textarea {
+  padding: 9px 12px;
+  border: 1px solid #b1d6be;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.upload-form input:focus-visible,
+.upload-form textarea:focus-visible {
+  outline: 2px solid #287449;
+  outline-offset: 2px;
 }
 
 .upload-error {
-  color: red;
+  color: #a32222;
 }
+
 .playlist-videos {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 16px;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
 }
 
 .playlist-video {
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   padding: 16px;
-  border: 1px solid #ddd;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
 }
 
 .playlist-video-player {
@@ -34,6 +56,17 @@
   border: 0;
 }
 
-.playlist-video h3 {
-  margin-top: 0;
+.playlist-video-info button {
+  margin-top: 8px;
+}
+
+.upload-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.upload-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }

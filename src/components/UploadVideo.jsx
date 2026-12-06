@@ -67,12 +67,12 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
             placeholder="Search by song, artist, or video title" />
 
             {/* Keep Search from submitting the playlist form. */}
-            <button type="button" onClick={handleSearch} disabled={isSearching}>
+            <button className="header-btn" type="button" onClick={handleSearch} disabled={isSearching}>
                 {isSearching ? "Searching..." : "Search"}
             </button>
         </div>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p className="upload-error" role="alert">{error}</p>}
 
          <div className="video-search-results">
         {results.map((video) => {
@@ -95,6 +95,7 @@ export default function UploadVideo({onAddVideo, addedVideoIds}) {
                 <p>{video.channelTitle}</p>
 
                 <button
+                  className="header-btn"
                   type="button"
                   disabled={isAlreadyAdded}
                   onClick={() => onAddVideo(video)}

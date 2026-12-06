@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin-top: 12px;
 }
 
 .upload-video h2 {
@@ -14,32 +15,8 @@
   gap: 6px;
 }
 
-.video-search-form label {
-  font-weight: 600;
-}
-
-.video-search-controls input {
-  flex: 1;
-  padding: 8px 10px;
-  border: 1px solid #ccc;
-  font: inherit;
-}
-
-.video-search-controls button,
-.video-search-result button {
-  padding: 8px 14px;
-  border: 1px solid #ccc;
-  cursor: pointer;
-}
-
-.video-search-controls button:disabled,
-.video-search-result button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.video-search-error {
-  color: red;
+.video-search-form button {
+  align-self: flex-start;
 }
 
 .video-search-results {
@@ -50,9 +27,11 @@
 
 .video-search-result {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid #dce6df;
+  border-radius: 8px;
 }
 
 .video-search-result img {
@@ -63,7 +42,7 @@
 
 .video-search-result-info {
   display: flex;
-  flex: 1;
+  flex: 1 1 160px;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
