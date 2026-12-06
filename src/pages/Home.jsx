@@ -3,13 +3,13 @@ import PlaylistGrid from "../components/PlaylistGrid";
 import {mockPlaylists} from "../mockData/mockPlaylists";
 
 import {useState} from "react";
-import "./Home.css";
+import "./PlaylistPages.css";
 
 export default function Home() {
   const [searchTerm, setSearchTerm] = useState("");
 
   return (
-    <div className="home-container">
+    <div className="playlist-page">
       <header>
         <h1>Browse Popular Playlists</h1>
         <p>Explore the most trending playlists from users.</p>
