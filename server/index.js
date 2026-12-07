@@ -3,7 +3,7 @@ import cors from "cors";
 import { fileURLToPath } from "node:url";
 
 import systemRoutes from "./routes/systemRoutes.js";
-import playlistRoutes from "./routes/playlistRoutes.js";
+import playlistRoutes, { createPlaylist } from "./routes/playlistRoutes.js";
 import youtubeRoutes from "./routes/youtubeRoutes.js";
 
 const app = express();
@@ -11,9 +11,10 @@ app.use(express.json()); // reads JSON request bodies (for POST /songs later)
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.use("/api/youtube", youtubeRoutes);
+app.post("/api/playlists", createPlaylist);
 
 if (process.env.NODE_ENV !== "production") {
-  // Keep the database routes local until playlist writes require sign-in.
+  // Keep the database diagnostics and legacy routes local.
   app.use(cors());
   app.use("/", systemRoutes);
   app.use("/playlists", playlistRoutes);

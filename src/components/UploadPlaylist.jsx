@@ -1,11 +1,13 @@
 import {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
+import {supabase} from '../supabase.js';
 import UploadVideo from './UploadVideo';
 import './UploadPlaylist.css';
 
 export default function UploadPlaylist() {
     const navigate = useNavigate();
     const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
 
     const [playlistInfo, setPlaylistInfo] = useState({
         title: "",
@@ -26,7 +28,9 @@ export default function UploadPlaylist() {
     //function to handle form submission
     async function handleSubmit(e){
         e.preventDefault();
-/* 
+        if (isSubmitting) return;
+        setMessage("");
+
         if(!playlistInfo.title.trim()){
             setError("Please enter a title for the playlist.");
             return;
@@ -53,29 +57,33 @@ export default function UploadPlaylist() {
         };
 
         try {
-            const response = await fetch(`${API_URL}/playlists`, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(playlistPayload),
+            if (!supabase) throw new Error("Sign-in is currently unavailable.");
+            const { data: { session }, error } = await supabase.auth.getSession();
+            if (error || !session) throw new Error("Sign in with Google on My Account before saving a playlist.");
+
+            const response = await fetch("/api/playlists", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${session.access_token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(playlistPayload),
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-            throw new Error(data.error || "Failed to create playlist");
+                throw new Error(data.error || "Failed to create playlist");
             }
 
-            console.log("Created playlist:", data);
-
-            navigate("/playlists");
+            setPlaylistInfo({ title: "", description: "" });
+            setVideos([]);
+            setMessage("Playlist saved.");
         } catch (error) {
             setError(error.message);
         } finally {
             setIsSubmitting(false);
-        } */
-       console.log("need supabase auth to get userId for playlist creation");
+        }
     }
 
     //function to handle adding a video to the playlist
@@ -145,6 +153,7 @@ export default function UploadPlaylist() {
                 {error}
                 </p>
             )}
+            {message && <p role="status">{message}</p>}
 
 
             <div className="upload-buttons">

@@ -56,8 +56,51 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.post("/", async (req, res) => {
-  const { userId, title, description = "", imageUrl, videos } = req.body;
+export async function createPlaylist(req, res) {
+  const authorization = req.get("Authorization");
+  if (!authorization || !/^Bearer \S+$/i.test(authorization)) {
+    return res.status(401).json({ error: "Sign in before saving a playlist" });
+  }
+
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !process.env.DATABASE_URL) {
+    return res.status(503).json({ error: "Playlist saving is not configured" });
+  }
+
+  let user;
+  try {
+    const response = await fetch(new URL("/auth/v1/user", url), {
+      headers: { Authorization: authorization, apikey: key },
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (response.status === 401 || response.status === 403) {
+      return res.status(401).json({ error: "Your sign-in expired. Sign in again." });
+    }
+    if (!response.ok) throw new Error("Supabase Auth did not respond successfully");
+    user = await response.json();
+  } catch {
+    return res.status(503).json({ error: "Could not verify your sign-in. Try again." });
+  }
+  if (!user || !user.id || user.is_anonymous) {
+    return res.status(401).json({ error: "Sign in before saving a playlist" });
+  }
+
+  const { title, description = "", imageUrl, videos } = req.body || {};
+  if (typeof title !== "string" || !title.trim() || [...title.trim()].length > 100) {
+    return res.status(400).json({ error: "Enter a playlist title between 1 and 100 characters" });
+  }
+  if (!Array.isArray(videos) || videos.length === 0 || videos.some(video =>
+    !video || typeof video.youtubeVideoId !== "string" ||
+    !/^[A-Za-z0-9_-]{11}$/.test(video.youtubeVideoId) ||
+    typeof video.title !== "string" || !video.title.trim()
+  )) {
+    return res.status(400).json({ error: "Add at least one valid YouTube video" });
+  }
+  if (new Set(videos.map(video => video.youtubeVideoId)).size !== videos.length) {
+    return res.status(400).json({ error: "Each video can only be added once" });
+  }
 
   let client;
   let transactionStarted = false;
@@ -92,7 +135,7 @@ router.post("/", async (req, res) => {
           updated_at AS "updatedAt"
       `,
       [
-        userId.trim(),
+        user.id,
         title.trim(),
         typeof description === "string" ? description.trim() : "",
         playlistImage,
@@ -103,7 +146,7 @@ router.post("/", async (req, res) => {
     const savedVideos = [];
 
     for (const [position, video] of videos.entries()) {
-      const videoResult = await client.query(
+      let videoResult = await client.query(
         `
           INSERT INTO public.videos (
             youtube_video_id,
@@ -113,11 +156,7 @@ router.post("/", async (req, res) => {
           )
           VALUES ($1, $2, $3, $4)
 
-          ON CONFLICT (youtube_video_id)
-          DO UPDATE SET
-            title = EXCLUDED.title,
-            channel_title = EXCLUDED.channel_title,
-            thumbnail_url = EXCLUDED.thumbnail_url
+          ON CONFLICT (youtube_video_id) DO NOTHING
 
           RETURNING
             id,
@@ -134,6 +173,15 @@ router.post("/", async (req, res) => {
         ],
       );
 
+      // Reuse existing videos without changing metadata used by other playlists.
+      if (videoResult.rows.length === 0) {
+        videoResult = await client.query(
+          `SELECT id, youtube_video_id AS "youtubeVideoId", title,
+            channel_title AS "channelTitle", thumbnail_url AS "thumbnailUrl"
+            FROM public.videos WHERE youtube_video_id = $1`,
+          [video.youtubeVideoId],
+        );
+      }
       const savedVideo = videoResult.rows[0];
 
       await client.query(
@@ -170,8 +218,8 @@ router.post("/", async (req, res) => {
     console.error("Failed to create playlist:", error);
 
     if (error.code === "23503") {
-      return res.status(400).json({
-        error: "The supplied userId does not belong to an existing user",
+      return res.status(409).json({
+        error: "Your account could not be linked to this playlist",
       });
     }
 
@@ -181,6 +229,8 @@ router.post("/", async (req, res) => {
   } finally {
     client?.release();
   }
-});
+}
+
+router.post("/", createPlaylist);
 
 export default router;
