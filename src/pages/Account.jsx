@@ -54,7 +54,7 @@ export default function Account() {
         </button>
       )}
 
-      <form hidden={Boolean(session)}>
+      <form hidden>
         <fieldset className="account-fields" disabled>
           <legend>Sign in with a password</legend>
 
