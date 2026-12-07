@@ -3,7 +3,8 @@ import { pool } from "../db.js";
 
 const router = Router();
 
-router.get("/", async (req, res) => {
+router.get("/", requirePlaylistUser, async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
   try {
     const result = await pool.query(`
       SELECT
@@ -43,8 +44,9 @@ router.get("/", async (req, res) => {
         ) AS videos
 
       FROM public.playlists p
+      WHERE p.user_id = $1
       ORDER BY p.created_at DESC
-    `);
+    `, [res.locals.userId]);
 
     res.json(result.rows);
   } catch (error) {
@@ -56,16 +58,16 @@ router.get("/", async (req, res) => {
   }
 });
 
-export async function createPlaylist(req, res) {
+async function requirePlaylistUser(req, res, next) {
   const authorization = req.get("Authorization");
   if (!authorization || !/^Bearer \S+$/i.test(authorization)) {
-    return res.status(401).json({ error: "Sign in before saving a playlist" });
+    return res.status(401).json({ error: "Sign in to access your playlists" });
   }
 
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key || !process.env.DATABASE_URL) {
-    return res.status(503).json({ error: "Playlist saving is not configured" });
+    return res.status(503).json({ error: "Playlist storage is not configured" });
   }
 
   let user;
@@ -84,9 +86,14 @@ export async function createPlaylist(req, res) {
     return res.status(503).json({ error: "Could not verify your sign-in. Try again." });
   }
   if (!user || !user.id || user.is_anonymous) {
-    return res.status(401).json({ error: "Sign in before saving a playlist" });
+    return res.status(401).json({ error: "Sign in to access your playlists" });
   }
 
+  res.locals.userId = user.id;
+  next();
+}
+
+router.post("/", requirePlaylistUser, async (req, res) => {
   const { title, description = "", imageUrl, videos } = req.body || {};
   if (typeof title !== "string" || !title.trim() || [...title.trim()].length > 100) {
     return res.status(400).json({ error: "Enter a playlist title between 1 and 100 characters" });
@@ -135,7 +142,7 @@ export async function createPlaylist(req, res) {
           updated_at AS "updatedAt"
       `,
       [
-        user.id,
+        res.locals.userId,
         title.trim(),
         typeof description === "string" ? description.trim() : "",
         playlistImage,
@@ -229,8 +236,6 @@ export async function createPlaylist(req, res) {
   } finally {
     client?.release();
   }
-}
-
-router.post("/", createPlaylist);
+});
 
 export default router;
