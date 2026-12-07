@@ -7,7 +7,6 @@ import './UploadPlaylist.css';
 export default function UploadPlaylist() {
     const navigate = useNavigate();
     const [error, setError] = useState("");
-    const [message, setMessage] = useState("");
 
     const [playlistInfo, setPlaylistInfo] = useState({
         title: "",
@@ -29,7 +28,6 @@ export default function UploadPlaylist() {
     async function handleSubmit(e){
         e.preventDefault();
         if (isSubmitting) return;
-        setMessage("");
 
         if(!playlistInfo.title.trim()){
             setError("Please enter a title for the playlist.");
@@ -76,9 +74,7 @@ export default function UploadPlaylist() {
                 throw new Error(data.error || "Failed to create playlist");
             }
 
-            setPlaylistInfo({ title: "", description: "" });
-            setVideos([]);
-            setMessage("Playlist saved.");
+            navigate("/playlists");
         } catch (error) {
             setError(error.message);
         } finally {
@@ -153,7 +149,6 @@ export default function UploadPlaylist() {
                 {error}
                 </p>
             )}
-            {message && <p role="status">{message}</p>}
 
 
             <div className="upload-buttons">
