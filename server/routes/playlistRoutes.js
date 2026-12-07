@@ -3,6 +3,30 @@ import { pool } from "../db.js";
 
 const router = Router();
 
+router.get("/public", async (req, res) => {
+  if (!process.env.DATABASE_URL) {
+    return res.status(503).json({ error: "Playlist storage is not configured" });
+  }
+
+  try {
+    const { rows } = await pool.query(`
+      SELECT p.id, p.title, p.description,
+        CASE
+          WHEN v.youtube_video_id ~ '^[A-Za-z0-9_-]{11}$'
+          THEN 'https://i.ytimg.com/vi/' || v.youtube_video_id || '/hqdefault.jpg'
+        END AS "imageUrl"
+      FROM public.playlists p
+      LEFT JOIN public.playlist_videos pv ON pv.playlist_id = p.id AND pv.position = 0
+      LEFT JOIN public.videos v ON v.id = pv.video_id
+      ORDER BY p.created_at DESC
+    `);
+    res.json(rows);
+  } catch (error) {
+    console.error("Failed to load public playlists:", error);
+    res.status(500).json({ error: "Could not load public playlists" });
+  }
+});
+
 router.get("/", requirePlaylistUser, async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   try {
