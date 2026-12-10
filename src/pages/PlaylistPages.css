@@ -66,3 +66,21 @@
 .playlist-page .playlist-card-content {
   padding: 14px;
 }
+
+.playlist-page .playlist-like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 8px;
+  border: 0;
+  color: #9b3146;
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.playlist-page .playlist-like-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}

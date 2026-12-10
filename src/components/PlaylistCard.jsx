@@ -1,5 +1,5 @@
 
-export default function PlaylistCard({playlist}) {
+export default function PlaylistCard({playlist, onLike, isLiking}) {
   return (
     <div className="playlist-card">
       <img
@@ -10,6 +10,18 @@ export default function PlaylistCard({playlist}) {
       <div className="playlist-card-content">
         <h3 className="playlist-title">{playlist.title}</h3>
         <p className="playlist-description">{playlist.description}</p>
+        {onLike && (
+          <button
+            className="playlist-like-button"
+            type="button"
+            onClick={() => onLike(playlist.id)}
+            disabled={isLiking}
+            aria-label={`Like ${playlist.title}`}
+          >
+            <span aria-hidden="true">♡</span>
+            <span>{playlist.likesCount ?? 0}</span>
+          </button>
+        )}
       </div>
     </div>
   )

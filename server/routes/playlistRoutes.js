@@ -5,7 +5,9 @@ const router = Router();
 
 router.get("/public", async (req, res) => {
   if (!process.env.DATABASE_URL) {
-    return res.status(503).json({ error: "Playlist storage is not configured" });
+    return res
+      .status(503)
+      .json({ error: "Playlist storage is not configured" });
   }
 
   try {
@@ -14,7 +16,12 @@ router.get("/public", async (req, res) => {
         CASE
           WHEN v.youtube_video_id ~ '^[A-Za-z0-9_-]{11}$'
           THEN 'https://i.ytimg.com/vi/' || v.youtube_video_id || '/hqdefault.jpg'
-        END AS "imageUrl"
+        END AS "imageUrl",
+        (
+          SELECT COUNT(*)::integer
+          FROM public.playlist_likes pl
+          WHERE pl.playlist_id = p.id
+        ) AS "likesCount"
       FROM public.playlists p
       LEFT JOIN public.playlist_videos pv ON pv.playlist_id = p.id AND pv.position = 0
       LEFT JOIN public.videos v ON v.id = pv.video_id
@@ -30,7 +37,8 @@ router.get("/public", async (req, res) => {
 router.get("/", requirePlaylistUser, async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   try {
-    const result = await pool.query(`
+    const result = await pool.query(
+      `
       SELECT
         p.id,
         p.user_id AS "userId",
@@ -70,7 +78,9 @@ router.get("/", requirePlaylistUser, async (req, res) => {
       FROM public.playlists p
       WHERE p.user_id = $1
       ORDER BY p.created_at DESC
-    `, [res.locals.userId]);
+    `,
+      [res.locals.userId],
+    );
 
     res.json(result.rows);
   } catch (error) {
@@ -89,9 +99,13 @@ async function requirePlaylistUser(req, res, next) {
   }
 
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const key =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key || !process.env.DATABASE_URL) {
-    return res.status(503).json({ error: "Playlist storage is not configured" });
+    return res
+      .status(503)
+      .json({ error: "Playlist storage is not configured" });
   }
 
   let user;
@@ -102,12 +116,17 @@ async function requirePlaylistUser(req, res, next) {
       signal: AbortSignal.timeout(10_000),
     });
     if (response.status === 401 || response.status === 403) {
-      return res.status(401).json({ error: "Your sign-in expired. Sign in again." });
+      return res
+        .status(401)
+        .json({ error: "Your sign-in expired. Sign in again." });
     }
-    if (!response.ok) throw new Error("Supabase Auth did not respond successfully");
+    if (!response.ok)
+      throw new Error("Supabase Auth did not respond successfully");
     user = await response.json();
   } catch {
-    return res.status(503).json({ error: "Could not verify your sign-in. Try again." });
+    return res
+      .status(503)
+      .json({ error: "Could not verify your sign-in. Try again." });
   }
   if (!user || !user.id || user.is_anonymous) {
     return res.status(401).json({ error: "Sign in to access your playlists" });
@@ -117,19 +136,73 @@ async function requirePlaylistUser(req, res, next) {
   next();
 }
 
+router.post("/:playlistId/like", requirePlaylistUser, async (req, res) => {
+  const playlistId = Number(req.params.playlistId);
+  if (!Number.isSafeInteger(playlistId) || playlistId <= 0) {
+    return res.status(400).json({ error: "Invalid playlist ID" });
+  }
+
+  try {
+    // The composite primary key makes repeated likes from one user a no-op.
+    await pool.query(
+      `
+        INSERT INTO public.playlist_likes (playlist_id, user_id)
+        VALUES ($1, $2)
+        ON CONFLICT (playlist_id, user_id) DO NOTHING
+      `,
+      [playlistId, res.locals.userId],
+    );
+
+    const { rows } = await pool.query(
+      `
+        SELECT COUNT(*)::integer AS "likesCount"
+        FROM public.playlist_likes
+        WHERE playlist_id = $1
+      `,
+      [playlistId],
+    );
+
+    res.json({ playlistId, likesCount: rows[0].likesCount });
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(404).json({ error: "Playlist not found" });
+    }
+
+    console.error("Failed to like playlist:", error);
+    res.status(500).json({ error: "Could not like playlist" });
+  }
+});
+
 router.post("/", requirePlaylistUser, async (req, res) => {
   const { title, description = "", imageUrl, videos } = req.body || {};
-  if (typeof title !== "string" || !title.trim() || [...title.trim()].length > 100) {
-    return res.status(400).json({ error: "Enter a playlist title between 1 and 100 characters" });
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    [...title.trim()].length > 100
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Enter a playlist title between 1 and 100 characters" });
   }
-  if (!Array.isArray(videos) || videos.length === 0 || videos.some(video =>
-    !video || typeof video.youtubeVideoId !== "string" ||
-    !/^[A-Za-z0-9_-]{11}$/.test(video.youtubeVideoId) ||
-    typeof video.title !== "string" || !video.title.trim()
-  )) {
-    return res.status(400).json({ error: "Add at least one valid YouTube video" });
+  if (
+    !Array.isArray(videos) ||
+    videos.length === 0 ||
+    videos.some(
+      (video) =>
+        !video ||
+        typeof video.youtubeVideoId !== "string" ||
+        !/^[A-Za-z0-9_-]{11}$/.test(video.youtubeVideoId) ||
+        typeof video.title !== "string" ||
+        !video.title.trim(),
+    )
+  ) {
+    return res
+      .status(400)
+      .json({ error: "Add at least one valid YouTube video" });
   }
-  if (new Set(videos.map(video => video.youtubeVideoId)).size !== videos.length) {
+  if (
+    new Set(videos.map((video) => video.youtubeVideoId)).size !== videos.length
+  ) {
     return res.status(400).json({ error: "Each video can only be added once" });
   }
 
