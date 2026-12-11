@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import EmailAuthForm from "../components/EmailAuthForm.jsx";
+import PlaylistGrid from "../components/PlaylistGrid.jsx";
 import { supabase } from "../supabase.js";
 import "./Account.css";
 import "./PlaylistPages.css";
@@ -11,6 +12,8 @@ export default function Account() {
   const [message, setMessage] = useState("");
   const [authMode, setAuthMode] = useState("sign-in");
   const [isRecovering, setIsRecovering] = useState(false);
+  const [savedPage, setSavedPage] = useState({ status: "idle", playlists: [] });
+  const [updatingPlaylistId, setUpdatingPlaylistId] = useState(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -21,11 +24,45 @@ export default function Account() {
     });
 
     const { data } = supabase.auth.onAuthStateChange((event, currentSession) => {
+      setSavedPage({ status: "idle", playlists: [] });
       setSession(currentSession);
       if (event === "PASSWORD_RECOVERY") { setIsRecovering(true); }   
     });
     return () => data.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+
+    const request = new AbortController();
+
+    async function loadSavedPlaylists() {
+      try {
+        const response = await fetch("/api/playlists/saved", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          signal: request.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load your saved playlists.");
+        }
+        if (!request.signal.aborted) {
+          setSavedPage({ status: "ready", playlists: data });
+        }
+      } catch (savedError) {
+        if (!request.signal.aborted) {
+          setSavedPage({
+            status: "error",
+            playlists: [],
+            message: savedError.message,
+          });
+        }
+      }
+    }
+
+    loadSavedPlaylists();
+    return () => request.abort();
+  }, [session]);
 
   async function signInWithGoogle() {
     setIsSigningIn(true);
@@ -122,6 +159,51 @@ export default function Account() {
     if (error) setError(error.message);
   }
 
+  async function removeSavedPlaylist(playlistId) {
+    if (!session || savedPage.status !== "ready") return;
+
+    const removedPlaylist = savedPage.playlists.find(
+      (playlist) => playlist.id === playlistId,
+    );
+    if (!removedPlaylist) return;
+
+    setError("");
+    setUpdatingPlaylistId(playlistId);
+    setSavedPage((current) => ({
+      ...current,
+      playlists: current.playlists.filter((playlist) => playlist.id !== playlistId),
+    }));
+
+    try {
+      const response = await fetch(`/api/playlists/${playlistId}/like`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Could not remove the saved playlist.");
+      }
+
+      if (result.liked) {
+        setSavedPage((current) => ({
+          ...current,
+          playlists: [
+            { ...removedPlaylist, liked: true, likesCount: result.likesCount },
+            ...current.playlists,
+          ],
+        }));
+      }
+    } catch (removeError) {
+      setSavedPage((current) => ({
+        ...current,
+        playlists: [removedPlaylist, ...current.playlists],
+      }));
+      setError(removeError.message);
+    } finally {
+      setUpdatingPlaylistId(null);
+    }
+  }
+
   return (
     <div className="playlist-page account-container">
       <h1>My Account</h1>
@@ -171,6 +253,28 @@ export default function Account() {
           }}
           onForgotPassword={sendResetEmail}
         />
+      )}
+
+      {session && (
+        <section className="saved-playlists" aria-labelledby="saved-playlists-title">
+          <h2 id="saved-playlists-title">Saved Playlists</h2>
+          {savedPage.status === "idle" && (
+            <p role="status">Loading your saved playlists...</p>
+          )}
+          {savedPage.status === "error" && (
+            <p role="alert">{savedPage.message}</p>
+          )}
+          {savedPage.status === "ready" && savedPage.playlists.length === 0 && (
+            <p>You haven’t saved any playlists yet.</p>
+          )}
+          {savedPage.status === "ready" && savedPage.playlists.length > 0 && (
+            <PlaylistGrid
+              playlists={savedPage.playlists}
+              onLike={removeSavedPlaylist}
+              likingPlaylistId={updatingPlaylistId}
+            />
+          )}
+        </section>
       )}
 
     </div>

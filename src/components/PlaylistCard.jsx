@@ -18,6 +18,9 @@ export default function PlaylistCard({ playlist, onLike, isLiking }) {
         <h3 className="playlist-title">
           <Link to={playlistUrl}>{playlist.title}</Link>
         </h3>
+        {playlist.userName && (
+          <p className="playlist-author">By {playlist.userName}</p>
+        )}
         <p className="playlist-description">{playlist.description}</p>
         {onLike && (
           <button
@@ -25,7 +28,7 @@ export default function PlaylistCard({ playlist, onLike, isLiking }) {
             type="button"
             onClick={() => onLike(playlist.id)}
             disabled={isLiking}
-            aria-label={`Like ${playlist.title}`}
+            aria-label={`${playlist.liked ? "Unlike" : "Like"} ${playlist.title}`}
           >
             <span aria-hidden="true">{playlist.liked ? "♥" : "♡"}</span>
             <span>{playlist.likesCount ?? 0}</span>

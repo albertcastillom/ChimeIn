@@ -2,6 +2,12 @@
   margin-top: 16px;
 }
 
+.saved-playlists {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #dce6df;
+}
+
 .account-fields {
   display: flex;
   flex-direction: column;

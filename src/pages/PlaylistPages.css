@@ -70,6 +70,13 @@
   padding: 14px;
 }
 
+.playlist-page .playlist-details-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
 .playlist-page .playlist-like-button {
   display: inline-flex;
   align-items: center;
@@ -81,6 +88,10 @@
   font: inherit;
   background: transparent;
   cursor: pointer;
+}
+
+.playlist-page .playlist-details-meta .playlist-like-button {
+  margin-top: 0;
 }
 
 .playlist-page .playlist-like-button:disabled {

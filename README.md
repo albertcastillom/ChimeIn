@@ -2,7 +2,7 @@
 
 Chime In is a YouTube playlist-sharing site built with React + Vite, Express 5 (`server/`), Supabase (auth + Postgres), and the YouTube Data API.
 
-**Live site:** https://<your-app>.onrender.com (no setup needed; skip to step 5). The first load may take a minute while Render wakes up.
+**Live site:** https://chimein-q2je.onrender.com (no setup needed; skip to step 5). The first load may take a minute while Render wakes up.
 
 ## 1. Prerequisites
 
@@ -59,26 +59,31 @@ Open **http://localhost:5173**. Vite forwards `/api` requests to port 3001.
 ## 5. Feature walkthrough
 
 **A. Sign up / sign in**
+
 1. Click **My Account**, then **Sign up**. Enter a username, email, and password (6+ characters).
 2. Confirm the email if Supabase asks, then **Sign in**. You should see "Signed in as <email>".
 3. **Sign out**, then try **Continue with Google**.
 
 **B. Password reset**
+
 1. Sign out. On **My Account**, type your email and click **Forgot password?**
 2. Open the emailed link. It returns to **My Account** with a **Set a new password** form.
 3. Enter a new password twice and click **Save password**. Sign in with the new password.
 
 **C. Create a playlist (YouTube search)**
+
 1. While signed in, click **Upload**.
 2. Enter a title and description.
 3. Under **Search YouTube**, search for a song and click **Add video** on a few results. Use **Remove** to drop one.
 4. Click **Upload playlist**. You land on **Playlists**, which lists your playlists.
 
 **D. Playlist detail page**
+
 1. On **Home** (all public playlists) or **Playlists**, click a playlist's image or title.
 2. The detail page shows the creator, a YouTube player, and the video list. Click a video to play it.
 
 **E. Like a playlist**
+
 1. On **Home**, click the ♡ on a card. It becomes ♥ and the count goes up.
 2. Click again to unlike. Refresh; it persists.
 3. Signed out, clicking ♡ shows "Sign in to like playlists."
