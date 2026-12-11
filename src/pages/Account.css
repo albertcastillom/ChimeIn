@@ -38,3 +38,18 @@
 .account-fields button {
   align-self: flex-start;
 }
+
+.account-switch-mode {
+  margin: 0;
+}
+
+.account-link-button {
+  padding: 0;
+  border: 0;
+  color: #145535;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  background: none;
+  cursor: pointer;
+}
