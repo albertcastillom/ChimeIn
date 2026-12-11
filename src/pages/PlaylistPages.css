@@ -69,3 +69,50 @@
 .playlist-page .playlist-card-content {
   padding: 14px;
 }
+.playlist-page .playlist-author {
+  color: #5b7566;
+  font-size: 0.9rem;
+}
+
+.playlist-page .playlist-description {
+  margin: 8px 0 16px;
+}
+
+.playlist-page .video-player {
+  border: 0;
+  border-radius: 8px;
+}
+
+.playlist-page .video-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.playlist-page .video-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dce6df;
+  border-radius: 0px;
+  background: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.playlist-page .video-thumb {
+  border-radius: 0px;
+}
+
+.playlist-page .video-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.playlist-page .video-channel {
+  color: #5b7566;
+  font-size: 0.85rem;
+}

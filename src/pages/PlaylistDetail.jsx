@@ -27,12 +27,12 @@ export default function PlaylistDetail() {
   return (
     <div className="playlist-page">
       <h1>{playlist.title}</h1>
-      <p>By {playlist.userName}</p>
-      <p>{playlist.description}</p>
-
+      <p className="playlist-author">By {playlist.userName}</p>          
+      <p className="playlist-description">{playlist.description}</p>      
       {/* YouTube player for the selected video */}
       {video && (
         <iframe
+          className="video-player"
           width="100%"
           height="450"
           src={`https://www.youtube.com/embed/${video.youtubeVideoId}`}
@@ -42,12 +42,19 @@ export default function PlaylistDetail() {
       )}
 
       {/* Video list: click one to play it */}
-      <ol>
+      <ol className="video-list">
         {playlist.videos.map((v, index) => (
           <li key={v.youtubeVideoId}>
-            <button type="button" onClick={() => setCurrent(index)}>
-              <img src={v.thumbnailUrl} alt="" width="120" />
-              {v.title} ({v.channelTitle})
+            <button
+              type="button"
+              className="video-item"
+              onClick={() => setCurrent(index)}
+            >
+              <img className="video-thumb" src={v.thumbnailUrl} alt="" width="120" /> 
+              <span className="video-text">                                
+                <strong>{v.title}</strong>
+                <span className="video-channel">{v.channelTitle}</span>
+              </span>
             </button>
           </li>
         ))}
