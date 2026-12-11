@@ -1,6 +1,6 @@
 import SearchBar from "../components/SearchBar";
 import PlaylistGrid from "../components/PlaylistGrid";
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../supabase.js";
 import "./PlaylistPages.css";
 
@@ -18,7 +18,21 @@ export default function Home() {
         const response = await fetch("/api/playlists/public", { signal: request.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Could not load playlists.");
-        if (!request.signal.aborted) setPlaylists(data);
+        // If signed in, ask the server which playlists you've liked.
+        let likedIds = [];
+        const session = supabase && (await supabase.auth.getSession()).data.session;
+        if (session) {
+          const likedResponse = await fetch("/api/playlists/liked", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            signal: request.signal,
+          });
+          if (likedResponse.ok) likedIds = (await likedResponse.json()).map(String);
+        }
+        const withLiked = data.map((playlist) => ({
+          ...playlist,
+          liked: likedIds.includes(String(playlist.id)),
+        }));
+        if (!request.signal.aborted) setPlaylists(withLiked);
       } catch (error) {
         if (!request.signal.aborted) setError(error.message);
       }
@@ -44,24 +58,35 @@ export default function Home() {
 
     setLikingPlaylistId(playlistId);
 
+    // Optimistic update: flip the heart and count now, before the server answers.
+    const flip = (playlist) =>
+      playlist.id === playlistId
+        ? {
+          ...playlist,
+          liked: !playlist.liked,
+          likesCount: (playlist.likesCount ?? 0) + (playlist.liked ? -1 : 1),
+        }
+        : playlist;
+    setPlaylists((current) => current.map(flip));
+
     try {
       const response = await fetch(`/api/playlists/${playlistId}/like`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${data.session.access_token}`,
-        },
+        headers: { Authorization: `Bearer ${data.session.access_token}` },
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not like playlist.");
 
-      setPlaylists((currentPlaylists) =>
-        currentPlaylists.map((playlist) =>
+      // Replace our guess with the server's real numbers.
+      setPlaylists((current) =>
+        current.map((playlist) =>
           playlist.id === playlistId
-            ? { ...playlist, likesCount: result.likesCount }
+            ? { ...playlist, liked: result.liked, likesCount: result.likesCount }
             : playlist
         )
       );
     } catch (likeError) {
+      setPlaylists((current) => current.map(flip)); // undo the guess
       setError(likeError.message);
     } finally {
       setLikingPlaylistId(null);
