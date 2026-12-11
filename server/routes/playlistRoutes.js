@@ -335,4 +335,62 @@ router.post("/", requirePlaylistUser, async (req, res) => {
   }
 });
 
+// GET /api/playlists/:id -> one playlist, its creator's name, and its videos
+router.get("/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid playlist id" });
+  }
+
+  try {
+    // 1. Get the playlist, the creator's Google name, and the video IDs in order.
+    const { rows } = await pool.query(`
+      SELECT p.id, p.title, p.description,
+        COALESCE(u.raw_user_meta_data->>'full_name', 'A ChimeIn user') AS "userName",
+        ARRAY(
+          SELECT v.youtube_video_id
+          FROM public.playlist_videos pv
+          JOIN public.videos v ON v.id = pv.video_id
+          WHERE pv.playlist_id = p.id
+          ORDER BY pv.position
+        ) AS "videoIds"
+      FROM public.playlists p
+      LEFT JOIN auth.users u ON u.id = p.user_id
+      WHERE p.id = $1
+    `, [id]);
+
+    if (rows.length === 0) {
+      return res.status(404).json({ error: "Playlist not found" });
+    }
+    const { videoIds, ...playlist } = rows[0];
+
+    // 2. Ask YouTube for all the videos' details in ONE request (max 50 IDs).
+    let videos = [];
+    if (videoIds.length > 0) {
+      const params = new URLSearchParams({
+        part: "snippet",
+        id: videoIds.slice(0, 50).join(","),
+      });
+      const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?${params}`, {
+        headers: { "X-Goog-Api-Key": process.env.YOUTUBE_API_KEY || "" },
+        signal: AbortSignal.timeout(10_000),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message || "YouTube request failed");
+
+      videos = data.items.map((item) => ({
+        youtubeVideoId: item.id,
+        title: item.snippet.title,
+        channelTitle: item.snippet.channelTitle,
+        thumbnailUrl: item.snippet.thumbnails?.medium?.url ?? null,
+      }));
+    }
+
+    res.json({ ...playlist, videos });
+  } catch (error) {
+    console.error("Failed to load playlist:", error);
+    res.status(500).json({ error: "Could not load this playlist" });
+  }
+});
+
 export default router;

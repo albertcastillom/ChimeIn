@@ -1,7 +1,9 @@
+import { Link } from "react-router-dom";
 
 export default function PlaylistCard({playlist, onLike, isLiking}) {
   return (
-    <div className="playlist-card">
+    // The whole card is now a link to /playlists/<id>
+    <Link to={`/playlists/${playlist.id}`} className="playlist-card">
       <img
         src={playlist.imageUrl}
         alt={playlist.title}
@@ -23,6 +25,6 @@ export default function PlaylistCard({playlist, onLike, isLiking}) {
           </button>
         )}
       </div>
-    </div>
+    </Link>
   )
 }

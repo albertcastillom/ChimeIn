@@ -12,6 +12,7 @@ app.use(express.json()); // reads JSON request bodies (for POST /songs later)
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.use("/api/youtube", youtubeRoutes);
 app.use("/api/playlists", playlistRoutes);
+app.get(["/", "/upload", "/playlists", "/playlists/:id", "/account"], (req, res) => res.sendFile(index));
 
 if (process.env.NODE_ENV !== "production") {
   // Keep the database diagnostics and legacy routes local.
