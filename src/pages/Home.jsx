@@ -97,7 +97,13 @@ export default function Home() {
     <div className="playlist-page">
       <header>
         <h1>Browse Playlists</h1>
-        <p>Explore playlists shared by ChimeIn users.</p>
+        <p>
+          ChimeIn is a social playlist-sharing community built around the media
+          people love. Create and share collections of videos, music, tutorials,
+          podcasts, and more. Explore playlists from other
+          users, save your favorites, and discover something worth watching or
+          listening to next.
+        </p>
       </header>
 
       <SearchBar value={searchTerm} onChange={setSearchTerm} />
