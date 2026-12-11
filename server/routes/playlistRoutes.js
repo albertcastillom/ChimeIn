@@ -34,6 +34,23 @@ router.get("/public", async (req, res) => {
   }
 });
 
+// GET /api/playlists/liked -> IDs of the playlists the signed-in user liked
+router.get("/liked", requirePlaylistUser, async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    const { rows } = await pool.query(
+      `SELECT playlist_id AS "playlistId"
+       FROM public.playlist_likes
+       WHERE user_id = $1`,
+      [res.locals.userId],
+    );
+    res.json(rows.map((row) => row.playlistId));
+  } catch (error) {
+    console.error("Failed to load liked playlists:", error);
+    res.status(500).json({ error: "Could not load your likes" });
+  }
+});
+
 router.get("/", requirePlaylistUser, async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   try {
@@ -143,15 +160,26 @@ router.post("/:playlistId/like", requirePlaylistUser, async (req, res) => {
   }
 
   try {
-    // The composite primary key makes repeated likes from one user a no-op.
-    await pool.query(
+    // Try to remove an existing like. If nothing was removed, add one.
+    const removed = await pool.query(
       `
-        INSERT INTO public.playlist_likes (playlist_id, user_id)
-        VALUES ($1, $2)
-        ON CONFLICT (playlist_id, user_id) DO NOTHING
-      `,
+          DELETE FROM public.playlist_likes
+          WHERE playlist_id = $1 AND user_id = $2
+        `,
       [playlistId, res.locals.userId],
     );
+    const liked = removed.rowCount === 0;
+
+    if (liked) {
+      await pool.query(
+        `
+            INSERT INTO public.playlist_likes (playlist_id, user_id)
+            VALUES ($1, $2)
+            ON CONFLICT (playlist_id, user_id) DO NOTHING
+          `,
+        [playlistId, res.locals.userId],
+      );
+    }
 
     const { rows } = await pool.query(
       `
@@ -162,7 +190,7 @@ router.post("/:playlistId/like", requirePlaylistUser, async (req, res) => {
       [playlistId],
     );
 
-    res.json({ playlistId, likesCount: rows[0].likesCount });
+    res.json({ playlistId, likesCount: rows[0].likesCount, liked });
   } catch (error) {
     if (error.code === "23503") {
       return res.status(404).json({ error: "Playlist not found" });
