@@ -1,7 +1,9 @@
+import { Link } from "react-router-dom";
 
 export default function PlaylistCard({playlist}) {
   return (
-    <div className="playlist-card">
+    // The whole card is now a link to /playlists/<id>
+    <Link to={`/playlists/${playlist.id}`} className="playlist-card">
       <img
         src={playlist.imageUrl}
         alt={playlist.title}
@@ -11,6 +13,6 @@ export default function PlaylistCard({playlist}) {
         <h3 className="playlist-title">{playlist.title}</h3>
         <p className="playlist-description">{playlist.description}</p>
       </div>
-    </div>
+    </Link>
   )
 }
