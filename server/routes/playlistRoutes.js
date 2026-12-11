@@ -51,6 +51,52 @@ router.get("/liked", requirePlaylistUser, async (req, res) => {
   }
 });
 
+// GET /api/playlists/saved -> full cards for the signed-in user's liked playlists
+router.get("/saved", requirePlaylistUser, async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    const { rows } = await pool.query(
+      `
+        SELECT
+          p.id,
+          p.title,
+          p.description,
+          COALESCE(
+            p.image_url,
+            CASE
+              WHEN v.youtube_video_id ~ '^[A-Za-z0-9_-]{11}$'
+              THEN 'https://i.ytimg.com/vi/' || v.youtube_video_id || '/hqdefault.jpg'
+            END
+          ) AS "imageUrl",
+          COALESCE(
+            NULLIF(u.raw_user_meta_data->>'username', ''),
+            NULLIF(u.raw_user_meta_data->>'full_name', ''),
+            'A ChimeIn user'
+          ) AS "userName",
+          (
+            SELECT COUNT(*)::integer
+            FROM public.playlist_likes all_likes
+            WHERE all_likes.playlist_id = p.id
+          ) AS "likesCount",
+          true AS liked
+        FROM public.playlist_likes saved
+        JOIN public.playlists p ON p.id = saved.playlist_id
+        LEFT JOIN auth.users u ON u.id = p.user_id
+        LEFT JOIN public.playlist_videos pv
+          ON pv.playlist_id = p.id AND pv.position = 0
+        LEFT JOIN public.videos v ON v.id = pv.video_id
+        WHERE saved.user_id = $1
+        ORDER BY saved.created_at DESC
+      `,
+      [res.locals.userId],
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error("Failed to load saved playlists:", error);
+    res.status(500).json({ error: "Could not load your saved playlists" });
+  }
+});
+
 router.get("/", requirePlaylistUser, async (req, res) => {
   res.set("Cache-Control", "private, no-store");
   try {
@@ -371,10 +417,19 @@ router.get("/:id", async (req, res) => {
   }
 
   try {
-    // 1. Get the playlist, the creator's Google name, and the video IDs in order.
+    // 1. Get the playlist, creator name, like count, and video IDs in order.
     const { rows } = await pool.query(`
       SELECT p.id, p.title, p.description,
-        COALESCE(u.raw_user_meta_data->>'full_name', 'A ChimeIn user') AS "userName",
+        COALESCE(
+          NULLIF(u.raw_user_meta_data->>'username', ''),
+          NULLIF(u.raw_user_meta_data->>'full_name', ''),
+          'A ChimeIn user'
+        ) AS "userName",
+        (
+          SELECT COUNT(*)::integer
+          FROM public.playlist_likes pl
+          WHERE pl.playlist_id = p.id
+        ) AS "likesCount",
         ARRAY(
           SELECT v.youtube_video_id
           FROM public.playlist_videos pv
