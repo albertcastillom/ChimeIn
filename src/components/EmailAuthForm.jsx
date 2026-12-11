@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 
-export default function EmailAuthForm({ mode, isSubmitting, onSubmit, onModeChange }) {
+export default function EmailAuthForm({ mode, isSubmitting, onSubmit, onModeChange, onForgotPassword}) {
 
   const [validationError, setValidationError] = useState("");
 
@@ -62,6 +62,16 @@ export default function EmailAuthForm({ mode, isSubmitting, onSubmit, onModeChan
             required
           />
         </label>
+
+        {!isSignUp && (
+          <button
+            type="button"
+            className="account-link-button"
+            onClick={(event) => onForgotPassword(event.currentTarget.form.email.value.trim())}
+          >
+            Forgot password?
+          </button>
+        )}
 
         {isSignUp && (
         <label>

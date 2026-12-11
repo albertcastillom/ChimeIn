@@ -10,6 +10,7 @@ export default function Account() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [authMode, setAuthMode] = useState("sign-in");
+  const [isRecovering, setIsRecovering] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -21,6 +22,7 @@ export default function Account() {
 
     const { data } = supabase.auth.onAuthStateChange((event, currentSession) => {
       setSession(currentSession);
+      if (event === "PASSWORD_RECOVERY") { setIsRecovering(true); }   
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -83,6 +85,31 @@ export default function Account() {
     }
   }
 
+  async function sendResetEmail(email) {
+    setError("");
+    setMessage("");
+    if (!email) return setError("Enter your email first.");
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL("/account", window.location.origin).href,
+    });
+    if (resetError) setError(resetError.message);
+    else setMessage("Check your email for a password reset link.");
+  }
+
+    async function updatePassword(event) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const password = formData.get("new-password");
+    if (password !== formData.get("confirm-new-password")) {
+      return setError("Passwords do not match.");
+    }
+    setError("");
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) return setError(updateError.message);
+    setIsRecovering(false);
+    setMessage("Password updated!");
+  }
+
   function handleEmailAuth(credentials) {
     if (authMode === "sign-up") return signUpNewUser(credentials);
     return signInWithEmail(credentials);
@@ -101,6 +128,24 @@ export default function Account() {
       {!supabase && <p>Sign-in is currently unavailable.</p>}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
+
+      {isRecovering && (
+        <form onSubmit={updatePassword}>
+          <fieldset className="account-fields">
+            <legend>Set a new password</legend>
+            <label>
+              New password
+              <input type="password" name="new-password" autoComplete="new-password" minLength={6} required />
+            </label>
+            <label>
+              Confirm new password
+              <input type="password" name="confirm-new-password" autoComplete="new-password" minLength={6} required />
+            </label>
+            <button className="header-btn" type="submit">Save password</button>
+          </fieldset>
+        </form>
+      )}
+
       {session && <p>Signed in as {session.user.email}</p>}
       {session && <button className="header-btn" type="button" onClick={signOut}>Sign out</button>}
       {!session && (
@@ -124,6 +169,7 @@ export default function Account() {
             setError("");
             setMessage("");
           }}
+          onForgotPassword={sendResetEmail}
         />
       )}
 
