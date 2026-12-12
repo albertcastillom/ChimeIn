@@ -22,7 +22,7 @@ cd ..
 
 ## 3. Set up the database and environment
 
-1. In Supabase, open **SQL Editor** and run `server/db/schema.sql`.
+1. In Supabase, open **SQL Editor** and run `server/db/schema.sql`, then `server/db/unique_usernames.sql`. For an existing database, run only `server/db/unique_usernames.sql` once.
 2. In Supabase **Authentication**, set Site URL to `http://localhost:5173` and enable the **Google** provider.
 3. Create `.env.local` in the project root (copy `.env.local.example`):
 
