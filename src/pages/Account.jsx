@@ -8,6 +8,7 @@ import "./PlaylistPages.css";
 export default function Account() {
   const [session, setSession] = useState();
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [authMode, setAuthMode] = useState("sign-in");
@@ -98,7 +99,7 @@ export default function Account() {
         setAuthMode("sign-in");
       }
     } catch (signUpError) {
-      setError(signUpError.message);
+      setError(await usernameErrorMessage(signUpError, username));
     } finally {
       setIsSigningIn(false);
     }
@@ -159,6 +160,40 @@ export default function Account() {
     if (error) setError(error.message);
   }
 
+  async function usernameErrorMessage(error, username) {
+    if (error.code !== "unexpected_failure") return error.message;
+
+    const { data } = await supabase.rpc("username_taken", {
+      name_to_check: username,
+    });
+
+    if (data) return "That username is already taken.";
+    return error.message;
+  }
+
+  async function updateUsername(event) {
+    event.preventDefault();
+    const input = event.currentTarget.elements.namedItem("username");
+    const username = input.value.trim();
+    setError("");
+    setMessage("");
+    if (!username) return setError("Enter a username.");
+
+    setIsSavingUsername(true);
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { username },
+      });
+      if (updateError) throw updateError;
+      input.value = username;
+      setMessage("Username updated!");
+    } catch (updateError) {
+      setError(await usernameErrorMessage(updateError, username));
+    } finally {
+      setIsSavingUsername(false);
+    }
+  }
+
   async function removeSavedPlaylist(playlistId) {
     if (!session || savedPage.status !== "ready") return;
 
@@ -204,6 +239,8 @@ export default function Account() {
     }
   }
 
+  const userMetadata = (session && session.user.user_metadata) || {};
+
   return (
     <div className="playlist-page account-container">
       <h1>My Account</h1>
@@ -230,6 +267,24 @@ export default function Account() {
 
       {session && <p>Signed in as {session.user.email}</p>}
       {session && <button className="header-btn" type="button" onClick={signOut}>Sign out</button>}
+      {session && (
+        <form key={session.user.id} onSubmit={updateUsername}>
+          <fieldset className="account-fields" disabled={isSavingUsername}>
+            <legend>Edit username</legend>
+            <label>
+              Username
+              <input
+                type="text"
+                name="username"
+                autoComplete="username"
+                defaultValue={userMetadata.username || userMetadata.full_name || ""}
+                required
+              />
+            </label>
+            <button className="header-btn" type="submit">Save username</button>
+          </fieldset>
+        </form>
+      )}
       {!session && (
         <button
           className="header-btn"
