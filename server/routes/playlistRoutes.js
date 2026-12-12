@@ -421,6 +421,65 @@ router.post("/", requirePlaylistUser, async (req, res) => {
   }
 });
 
+router.get("/:id/comments", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid playlist ID" });
+  }
+
+  try {
+    const { rows } = await pool.query(`
+      SELECT c.id, c.body,
+        COALESCE(NULLIF(u.raw_user_meta_data->>'username', ''),
+          NULLIF(u.raw_user_meta_data->>'full_name', ''), 'A ChimeIn user') AS "userName"
+      FROM public.playlist_comments c
+      JOIN auth.users u ON u.id = c.user_id
+      WHERE c.playlist_id = $1
+      ORDER BY c.id DESC
+      LIMIT 50
+    `, [id]);
+    res.json(rows);
+  } catch (error) {
+    console.error("Failed to load comments:", error);
+    res.status(500).json({ error: "Could not load comments." });
+  }
+});
+
+router.post("/:id/comments", requirePlaylistUser, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid playlist ID" });
+  }
+
+  let body = (req.body || {}).body;
+  if (typeof body === "string") body = body.trim();
+  if (typeof body !== "string" || !body || body.length > 500) {
+    return res.status(400).json({ error: "Enter a comment between 1 and 500 characters." });
+  }
+
+  try {
+    const { rows } = await pool.query(`
+      WITH comment AS (
+        INSERT INTO public.playlist_comments (playlist_id, user_id, body)
+        VALUES ($1, $2, $3)
+        RETURNING id, user_id, body
+      )
+      SELECT c.id, c.body,
+        COALESCE(NULLIF(u.raw_user_meta_data->>'username', ''),
+          NULLIF(u.raw_user_meta_data->>'full_name', ''), 'A ChimeIn user') AS "userName"
+      FROM comment c
+      JOIN auth.users u ON u.id = c.user_id
+    `, [id, res.locals.userId, body]);
+    res.status(201).json(rows[0]);
+  } catch (error) {
+    if (error.code === "23503") {
+      return res.status(404).json({ error: "Playlist or account no longer exists." });
+    }
+    console.error("Failed to post comment:", error);
+    res.status(500).json({ error: "Could not post comment." });
+  }
+});
+
 // GET /api/playlists/:id -> one playlist, its creator's name, and its videos
 router.get("/:id", async (req, res) => {
   const id = Number(req.params.id);
