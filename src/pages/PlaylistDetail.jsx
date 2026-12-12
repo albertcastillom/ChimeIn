@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import PlaylistComments from "../components/PlaylistComments.jsx";
 import { supabase } from "../supabase.js";
 import "./PlaylistPages.css";
 
@@ -36,7 +37,7 @@ export default function PlaylistDetail() {
           }
         }
 
-        if (!request.signal.aborted) setPlaylist({ ...data, liked });
+        if (!request.signal.aborted) setPlaylist({ ...data, liked, canComment: Boolean(session) });
       } catch (loadError) {
         if (!request.signal.aborted) setError(loadError.message);
       }
@@ -143,6 +144,7 @@ export default function PlaylistDetail() {
           </li>
         ))}
       </ol>
+      <PlaylistComments key={playlist.id} playlistId={playlist.id} canComment={playlist.canComment} />
     </div>
   );
 }

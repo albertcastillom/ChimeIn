@@ -5,6 +5,15 @@
   color: #294536;
 }
 
+.playlist-page .playlist-comments {
+  margin-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+.playlist-page .playlist-comments li {
+  margin-bottom: 8px;
+}
+
 .playlist-page h1,
 .playlist-page h2,
 .playlist-page h3 {
