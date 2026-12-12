@@ -1,6 +1,7 @@
 import SearchBar from "../components/SearchBar";
 import PlaylistGrid from "../components/PlaylistGrid";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../supabase.js";
 import "./PlaylistPages.css";
 
@@ -79,11 +80,15 @@ export default function Home() {
 
       // Replace our guess with the server's real numbers.
       setPlaylists((current) =>
-        current.map((playlist) =>
-          playlist.id === playlistId
-            ? { ...playlist, liked: result.liked, likesCount: result.likesCount }
-            : playlist
-        )
+        current.map((playlist) => {
+          if (playlist.id !== playlistId) return playlist;
+          return {
+            ...playlist,
+            liked: result.liked,
+            likesCount: result.likesCount,
+            weeklyLikesCount: result.weeklyLikesCount,
+          };
+        })
       );
     } catch (likeError) {
       setPlaylists((current) => current.map(flip)); // undo the guess
@@ -92,6 +97,12 @@ export default function Home() {
       setLikingPlaylistId(null);
     }
   }
+
+  // The public list comes newest first, so tied playlists keep that order.
+  const topPlaylists = (playlists || [])
+    .filter((playlist) => playlist.weeklyLikesCount > 0)
+    .sort((a, b) => b.weeklyLikesCount - a.weeklyLikesCount)
+    .slice(0, 3);
 
   return (
     <div className="playlist-page">
@@ -105,6 +116,24 @@ export default function Home() {
           listening to next.
         </p>
       </header>
+
+      {playlists && (
+        <section className="weekly-playlists" aria-labelledby="weekly-playlists-title">
+          <h2 id="weekly-playlists-title">Top 3 Playlists of the Week</h2>
+          <p>Ranked by likes from the past seven days.</p>
+          {topPlaylists.length === 0 && <p>No playlists have likes this week yet.</p>}
+          {topPlaylists.length > 0 && (
+            <ol>
+              {topPlaylists.map((playlist) => (
+                <li key={playlist.id}>
+                  <Link to={`/playlists/${playlist.id}`}>{playlist.title}</Link>
+                  <span> ({playlist.weeklyLikesCount})</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
 
       <SearchBar value={searchTerm} onChange={setSearchTerm} />
 

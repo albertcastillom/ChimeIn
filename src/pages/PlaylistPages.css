@@ -17,6 +17,10 @@
   line-height: 1.5;
 }
 
+.playlist-page .weekly-playlists {
+  margin-top: 24px;
+}
+
 .playlist-page .search-bar {
   display: flex;
   flex-direction: column;

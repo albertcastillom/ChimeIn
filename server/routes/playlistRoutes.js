@@ -21,11 +21,17 @@ router.get("/public", async (req, res) => {
           SELECT COUNT(*)::integer
           FROM public.playlist_likes pl
           WHERE pl.playlist_id = p.id
-        ) AS "likesCount"
+        ) AS "likesCount",
+        (
+          SELECT COUNT(*)::integer
+          FROM public.playlist_likes pl
+          WHERE pl.playlist_id = p.id
+            AND pl.created_at >= now() - interval '7 days'
+        ) AS "weeklyLikesCount"
       FROM public.playlists p
       LEFT JOIN public.playlist_videos pv ON pv.playlist_id = p.id AND pv.position = 0
       LEFT JOIN public.videos v ON v.id = pv.video_id
-      ORDER BY p.created_at DESC
+      ORDER BY p.created_at DESC, p.id DESC
     `);
     res.json(rows);
   } catch (error) {
@@ -229,14 +235,20 @@ router.post("/:playlistId/like", requirePlaylistUser, async (req, res) => {
 
     const { rows } = await pool.query(
       `
-        SELECT COUNT(*)::integer AS "likesCount"
+        SELECT COUNT(*)::integer AS "likesCount",
+          (COUNT(*) FILTER (WHERE created_at >= now() - interval '7 days'))::integer AS "weeklyLikesCount"
         FROM public.playlist_likes
         WHERE playlist_id = $1
       `,
       [playlistId],
     );
 
-    res.json({ playlistId, likesCount: rows[0].likesCount, liked });
+    res.json({
+      playlistId,
+      likesCount: rows[0].likesCount,
+      weeklyLikesCount: rows[0].weeklyLikesCount,
+      liked,
+    });
   } catch (error) {
     if (error.code === "23503") {
       return res.status(404).json({ error: "Playlist not found" });
